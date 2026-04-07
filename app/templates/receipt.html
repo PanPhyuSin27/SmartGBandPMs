@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="card">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap: wrap;">
+        <div>
+            <h2 style="margin:0;">Receipt #{{ sale.id }}</h2>
+            <p style="margin:0.5rem 0; color:#5b6a5f;">Date: {{ sale.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+            <p style="margin:0.4rem 0;">Customer: {{ sale.customer_name or 'Walk-in customer' }}</p>
+            {% if sale.notes %}
+            <p style="margin:0.4rem 0;">Notes: {{ sale.notes }}</p>
+            {% endif %}
+        </div>
+        <div>
+            <button class="btn secondary" onclick="window.print()">Print</button>
+            <a class="btn" href="{{ url_for('sales.new_sale') }}">New Sale</a>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Item</th>
+            <th>Price Type</th>
+            <th>Qty</th>
+            <th>Unit Price</th>
+            <th>Line Total</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for item in sale.items %}
+        <tr>
+            <td>{{ item.product.name }}</td>
+            <td>{{ item.price_type.title() }}</td>
+            <td>{{ '%.2f'|format(item.quantity) }}</td>
+            <td>{{ '%.2f'|format(item.unit_price) }}</td>
+            <td>{{ '%.2f'|format(item.line_total) }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <p class="total" style="text-align:right;">Grand Total: {{ '%.2f'|format(sale.grand_total) }}</p>
+</section>
+{% endblock %}

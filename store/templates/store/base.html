@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Smart Grocery Billing</title>
+    <style>
+        :root {
+            --bg: #f4f7f2;
+            --panel: #ffffff;
+            --ink: #182019;
+            --muted: #5b6a5f;
+            --primary: #1f7a3b;
+            --primary-ink: #ffffff;
+            --accent: #ffd44d;
+            --border: #d6dfd7;
+            --error: #b73f3f;
+            --success: #1f7a3b;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle at top left, #e9f5df 0, var(--bg) 42%);
+            color: var(--ink);
+        }
+
+        .container {
+            max-width: 1050px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+
+        header {
+            background: linear-gradient(120deg, #245c2f, #1f7a3b);
+            color: #fff;
+            border-bottom: 4px solid #163f20;
+        }
+
+        .header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 1rem 0;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            letter-spacing: 0.3px;
+        }
+
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            margin-left: 1rem;
+            padding: 0.45rem 0.7rem;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        nav a:hover { background: rgba(255, 255, 255, 0.22); }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 1rem;
+            box-shadow: 0 10px 30px rgba(24, 32, 25, 0.06);
+        }
+
+        .flash {
+            margin-bottom: 1rem;
+            padding: 0.7rem 0.8rem;
+            border-radius: 8px;
+            border: 1px solid transparent;
+        }
+
+        .flash.error { color: var(--error); border-color: #f2b5b5; background: #fff3f3; }
+        .flash.success { color: var(--success); border-color: #b9e4c5; background: #f1fbf4; }
+
+        .btn {
+            border: 0;
+            border-radius: 8px;
+            padding: 0.55rem 0.9rem;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            background: var(--primary);
+            color: var(--primary-ink);
+            font-weight: 600;
+        }
+
+        .btn.secondary {
+            background: #e9efea;
+            color: var(--ink);
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 0.7rem;
+        }
+
+        th, td {
+            border-bottom: 1px solid var(--border);
+            padding: 0.55rem;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            border: 1px solid #cdd9cf;
+            border-radius: 8px;
+            padding: 0.52rem;
+            font: inherit;
+            background: #fff;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.9rem;
+        }
+
+        .mt { margin-top: 1rem; }
+
+        .total {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #0f4f24;
+        }
+
+        @media (max-width: 760px) {
+            .header-row { flex-direction: column; align-items: flex-start; }
+            nav a { margin-left: 0; margin-right: 0.6rem; }
+            .grid { grid-template-columns: 1fr; }
+            .container { padding: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="container header-row">
+        <h1>Smart Grocery Billing</h1>
+        <nav>
+            <a href="{% url 'store:new_sale' %}">New Sale</a>
+            <a href="{% url 'store:products_list' %}">Products</a>
+            <a href="{% url 'store:product_new' %}">Add Product</a>
+        </nav>
+    </div>
+</header>
+
+<main class="container mt">
+    {% if messages %}
+        {% for message in messages %}
+            <div class="flash {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+</main>
+</body>
+</html>

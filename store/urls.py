@@ -1,0 +1,13 @@
+from django.urls import path
+
+from . import views
+
+app_name = "store"
+
+urlpatterns = [
+    path("sales/new/", views.new_sale, name="new_sale"),
+    path("sales/receipt/<int:sale_id>/", views.receipt, name="receipt"),
+    path("products/", views.products_list, name="products_list"),
+    path("products/new/", views.product_new, name="product_new"),
+    path("products/<int:product_id>/edit/", views.product_edit, name="product_edit"),
+]
