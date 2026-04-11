@@ -6,6 +6,7 @@ app_name = "store"
 
 urlpatterns = [
     path("sales/new/", views.new_sale, name="new_sale"),
+    path("sales/receipts/", views.receipts_list, name="receipts_list"),
     path("sales/receipt/<int:sale_id>/", views.receipt, name="receipt"),
     path("products/", views.products_list, name="products_list"),
     path("products/new/", views.product_new, name="product_new"),

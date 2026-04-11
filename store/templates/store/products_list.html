@@ -12,11 +12,9 @@
         <thead>
         <tr>
             <th>Name</th>
-            <th>SKU</th>
             <th>Purchase</th>
             <th>Wholesale</th>
             <th>Retail</th>
-            <th>Stock</th>
             <th>Status</th>
             <th>Action</th>
         </tr>
@@ -25,11 +23,9 @@
         {% for p in products %}
         <tr>
             <td>{{ p.name }}</td>
-            <td>{{ p.sku|default:'-' }}</td>
-            <td>{{ p.purchase_price|floatformat:2 }}</td>
-            <td>{{ p.wholesale_price|floatformat:2 }}</td>
-            <td>{{ p.retail_price|floatformat:2 }}</td>
-            <td>{{ p.stock_qty }}</td>
+            <td>{{ p.purchase_price }}</td>
+            <td>{{ p.wholesale_price }}</td>
+            <td>{{ p.retail_price }}</td>
             <td>{% if p.is_active %}Active{% else %}Inactive{% endif %}</td>
             <td><a class="btn secondary" href="{% url 'store:product_edit' p.id %}">Edit</a></td>
         </tr>

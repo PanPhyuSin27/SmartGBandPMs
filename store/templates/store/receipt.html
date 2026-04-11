@@ -12,7 +12,7 @@
             {% endif %}
         </div>
         <div>
-            <button class="btn secondary" onclick="window.print()">Print</button>
+            <a class="btn secondary" href="{% url 'store:receipts_list' %}">Saved Receipts</a>
             <a class="btn" href="{% url 'store:new_sale' %}">New Sale</a>
         </div>
     </div>
@@ -21,7 +21,6 @@
         <thead>
         <tr>
             <th>Item</th>
-            <th>Price Type</th>
             <th>Qty</th>
             <th>Unit Price</th>
             <th>Line Total</th>
@@ -31,15 +30,14 @@
         {% for item in sale.items.all %}
         <tr>
             <td>{{ item.product.name }}</td>
-            <td>{{ item.get_price_type_display }}</td>
-            <td>{{ item.quantity|floatformat:2 }}</td>
-            <td>{{ item.unit_price|floatformat:2 }}</td>
-            <td>{{ item.line_total|floatformat:2 }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>{{ item.unit_price }}</td>
+            <td>{{ item.line_total }}</td>
         </tr>
         {% endfor %}
         </tbody>
     </table>
 
-    <p class="total" style="text-align:right;">Grand Total: {{ sale.grand_total|floatformat:2 }}</p>
+    <p class="total" style="text-align:right;">Grand Total: {{ sale.grand_total }}</p>
 </section>
 {% endblock %}

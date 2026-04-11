@@ -1,0 +1,37 @@
+{% extends 'store/base.html' %}
+
+{% block content %}
+<section class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+        <h2 style="margin:0;">Saved Receipts</h2>
+        <a class="btn" href="{% url 'store:new_sale' %}">New Sale</a>
+    </div>
+
+    {% if sales %}
+    <table>
+        <thead>
+        <tr>
+            <th>Receipt #</th>
+            <th>Date</th>
+            <th>Customer</th>
+            <th>Total</th>
+            <th>Open</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for sale in sales %}
+        <tr>
+            <td>{{ sale.id }}</td>
+            <td>{{ sale.created_at|date:'Y-m-d H:i' }}</td>
+            <td>{{ sale.customer_name|default:'Walk-in customer' }}</td>
+            <td>{{ sale.grand_total }}</td>
+            <td><a class="btn secondary" href="{% url 'store:receipt' sale.id %}">View</a></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>No saved receipts yet.</p>
+    {% endif %}
+</section>
+{% endblock %}

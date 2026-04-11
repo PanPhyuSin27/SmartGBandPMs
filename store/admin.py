@@ -5,8 +5,8 @@ from .models import Product, Sale, SaleItem
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("name", "sku", "purchase_price", "wholesale_price", "retail_price", "stock_qty", "is_active")
-    search_fields = ("name", "sku")
+    list_display = ("name", "purchase_price", "wholesale_price", "retail_price", "is_active")
+    search_fields = ("name",)
     list_filter = ("is_active",)
 
 

@@ -12,17 +12,12 @@ from .models import Product, Sale, SaleItem
 PRICE_TYPES = {"purchase", "wholesale", "retail"}
 
 
-def _to_decimal(value: str, default: Decimal = Decimal("0.00")) -> Decimal:
-    try:
-        return Decimal(str(value)).quantize(Decimal("0.01"))
-    except (InvalidOperation, ValueError, TypeError):
-        return default
-
-
 def _to_int(value: str, default: int = 0) -> int:
     try:
-        return int(value)
-    except (TypeError, ValueError):
+        parsed = Decimal(str(value))
+        parsed_int = int(parsed)
+        return max(parsed_int, 0)
+    except (TypeError, ValueError, InvalidOperation):
         return default
 
 
@@ -34,23 +29,16 @@ def products_list(request: HttpRequest) -> HttpResponse:
 def product_new(request: HttpRequest) -> HttpResponse:
     if request.method == "POST":
         name = request.POST.get("name", "").strip()
-        sku = request.POST.get("sku", "").strip() or None
 
         if not name:
             messages.error(request, "Product name is required.")
             return render(request, "store/product_form.html", {"product": None})
 
-        if sku and Product.objects.filter(sku=sku).exists():
-            messages.error(request, "SKU must be unique.")
-            return render(request, "store/product_form.html", {"product": None})
-
         Product.objects.create(
             name=name,
-            sku=sku,
-            purchase_price=_to_decimal(request.POST.get("purchase_price")),
-            wholesale_price=_to_decimal(request.POST.get("wholesale_price")),
-            retail_price=_to_decimal(request.POST.get("retail_price")),
-            stock_qty=_to_int(request.POST.get("stock_qty"), 0),
+            purchase_price=_to_int(request.POST.get("purchase_price")),
+            wholesale_price=_to_int(request.POST.get("wholesale_price")),
+            retail_price=_to_int(request.POST.get("retail_price")),
             is_active=request.POST.get("is_active") == "on",
         )
         messages.success(request, "Product created successfully.")
@@ -64,22 +52,15 @@ def product_edit(request: HttpRequest, product_id: int) -> HttpResponse:
 
     if request.method == "POST":
         name = request.POST.get("name", "").strip()
-        sku = request.POST.get("sku", "").strip() or None
 
         if not name:
             messages.error(request, "Product name is required.")
             return render(request, "store/product_form.html", {"product": product})
 
-        if sku and Product.objects.filter(sku=sku).exclude(pk=product.pk).exists():
-            messages.error(request, "SKU must be unique.")
-            return render(request, "store/product_form.html", {"product": product})
-
         product.name = name
-        product.sku = sku
-        product.purchase_price = _to_decimal(request.POST.get("purchase_price"), product.purchase_price)
-        product.wholesale_price = _to_decimal(request.POST.get("wholesale_price"), product.wholesale_price)
-        product.retail_price = _to_decimal(request.POST.get("retail_price"), product.retail_price)
-        product.stock_qty = _to_int(request.POST.get("stock_qty"), product.stock_qty)
+        product.purchase_price = _to_int(request.POST.get("purchase_price"), product.purchase_price)
+        product.wholesale_price = _to_int(request.POST.get("wholesale_price"), product.wholesale_price)
+        product.retail_price = _to_int(request.POST.get("retail_price"), product.retail_price)
         product.is_active = request.POST.get("is_active") == "on"
         product.save()
 
@@ -91,21 +72,41 @@ def product_edit(request: HttpRequest, product_id: int) -> HttpResponse:
 
 def new_sale(request: HttpRequest) -> HttpResponse:
     products = Product.objects.filter(is_active=True).order_by("name")
+    products_data = list(
+        products.values("id", "name", "purchase_price", "wholesale_price", "retail_price")
+    )
 
     if request.method == "POST":
         customer_name = request.POST.get("customer_name", "").strip() or None
         notes = request.POST.get("notes", "").strip() or None
+        selected_ids = request.POST.getlist("product_ids")
+
+        parsed_ids = []
+        for product_id in selected_ids:
+            parsed_id = _to_int(product_id, -1)
+            if parsed_id > 0:
+                parsed_ids.append(parsed_id)
+
+        if not parsed_ids:
+            messages.error(request, "Please select at least one product.")
+            return render(
+                request,
+                "store/new_sale.html",
+                {"products_data": products_data},
+            )
 
         with transaction.atomic():
-            sale = Sale.objects.create(customer_name=customer_name, notes=notes, grand_total=Decimal("0.00"))
-            grand_total = Decimal("0.00")
+            sale = Sale.objects.create(customer_name=customer_name, notes=notes, grand_total=0)
+            grand_total = 0
             has_item = False
 
-            for product in products:
+            selected_products = Product.objects.filter(is_active=True, id__in=parsed_ids)
+
+            for product in selected_products:
                 qty_raw = request.POST.get(f"qty_{product.id}", "0").strip()
                 price_type = request.POST.get(f"price_type_{product.id}", "retail")
 
-                quantity = _to_decimal(qty_raw, Decimal("0.00"))
+                quantity = _to_int(qty_raw, 0)
                 if quantity <= 0:
                     continue
 
@@ -113,7 +114,7 @@ def new_sale(request: HttpRequest) -> HttpResponse:
                     price_type = "retail"
 
                 unit_price = getattr(product, f"{price_type}_price", product.retail_price)
-                line_total = (quantity * unit_price).quantize(Decimal("0.01"))
+                line_total = quantity * unit_price
                 grand_total += line_total
 
                 SaleItem.objects.create(
@@ -128,15 +129,24 @@ def new_sale(request: HttpRequest) -> HttpResponse:
 
             if not has_item:
                 transaction.set_rollback(True)
-                messages.error(request, "Please enter quantity for at least one product.")
-                return render(request, "store/new_sale.html", {"products": products})
+                messages.error(request, "Please enter quantity greater than 0 for selected product(s).")
+                return render(
+                    request,
+                    "store/new_sale.html",
+                    {"products_data": products_data},
+                )
 
             sale.grand_total = grand_total
             sale.save(update_fields=["grand_total"])
 
         return redirect(reverse("store:receipt", kwargs={"sale_id": sale.id}))
 
-    return render(request, "store/new_sale.html", {"products": products})
+    return render(request, "store/new_sale.html", {"products_data": products_data})
+
+
+def receipts_list(request: HttpRequest) -> HttpResponse:
+    sales = Sale.objects.all().order_by("-created_at")
+    return render(request, "store/receipts_list.html", {"sales": sales})
 
 
 def receipt(request: HttpRequest, sale_id: int) -> HttpResponse:
