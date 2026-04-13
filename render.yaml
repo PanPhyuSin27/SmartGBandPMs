@@ -7,9 +7,11 @@ services:
       pip install -r requirements.txt
       python manage.py migrate
       python manage.py collectstatic --no-input
-    startCommand: gunicorn smartgb.wsgi:application
+    startCommand: gunicorn smartgb.wsgi:application --bind 0.0.0.0:$PORT
     envVars:
       - key: DEBUG
         value: "0"
       - key: ALLOWED_HOSTS
         value: .onrender.com
+      - key: DATABASE_URL
+        sync: false
