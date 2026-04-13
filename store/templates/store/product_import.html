@@ -1,0 +1,29 @@
+{% extends 'store/base.html' %}
+
+{% block content %}
+<section class="card">
+    <h2 style="margin-top:0;">Import Products from Excel</h2>
+    <p style="color:#5b6a5f; margin-top:0;">
+        Upload a .xlsx file with columns: name, purchase_price, wholesale_price, retail_price.
+        Optional column: is_active.
+    </p>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div>
+            <label for="excel_file">Excel File (.xlsx)</label>
+            <input id="excel_file" name="excel_file" type="file" accept=".xlsx" required>
+        </div>
+
+        <div class="mt" style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+            <button type="submit" class="btn">Upload and Import</button>
+            <a class="btn secondary" href="{% url 'store:products_list' %}">Back to Products</a>
+        </div>
+    </form>
+
+    <div class="mt" style="border:1px solid #d6dfd7; border-radius:10px; padding:0.8rem;">
+        <strong>Example header row:</strong>
+        <p style="margin:0.4rem 0 0 0;">name | purchase_price | wholesale_price | retail_price | is_active</p>
+    </div>
+</section>
+{% endblock %}

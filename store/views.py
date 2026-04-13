@@ -5,6 +5,7 @@ from django.db import transaction
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from openpyxl import load_workbook
 
 from .models import Product, Sale, SaleItem
 
@@ -19,6 +20,12 @@ def _to_int(value: str, default: int = 0) -> int:
         return max(parsed_int, 0)
     except (TypeError, ValueError, InvalidOperation):
         return default
+
+
+def _normalize_header(value) -> str:
+    if value is None:
+        return ""
+    return str(value).strip().lower().replace(" ", "_")
 
 
 def _products_data_queryset():
@@ -120,6 +127,91 @@ def _apply_sale_items(sale: Sale, item_specs: list[dict[str, str]], existing_ite
 def products_list(request: HttpRequest) -> HttpResponse:
     products = Product.objects.all()
     return render(request, "store/products_list.html", {"products": products})
+
+
+def products_import(request: HttpRequest) -> HttpResponse:
+    if request.method == "POST":
+        upload = request.FILES.get("excel_file")
+        if not upload:
+            messages.error(request, "Please choose an Excel file first.")
+            return render(request, "store/product_import.html")
+
+        if not upload.name.lower().endswith(".xlsx"):
+            messages.error(request, "Only .xlsx files are supported.")
+            return render(request, "store/product_import.html")
+
+        try:
+            workbook = load_workbook(upload, data_only=True)
+            sheet = workbook.active
+        except Exception:
+            messages.error(request, "Could not read the Excel file. Please upload a valid .xlsx file.")
+            return render(request, "store/product_import.html")
+
+        rows = list(sheet.iter_rows(values_only=True))
+        if not rows:
+            messages.error(request, "Excel file is empty.")
+            return render(request, "store/product_import.html")
+
+        headers = [_normalize_header(col) for col in rows[0]]
+        required = {"name", "purchase_price", "wholesale_price", "retail_price"}
+
+        if not required.issubset(set(headers)):
+            messages.error(
+                request,
+                "Missing required columns. Required: name, purchase_price, wholesale_price, retail_price",
+            )
+            return render(request, "store/product_import.html")
+
+        col_index = {header: idx for idx, header in enumerate(headers) if header}
+
+        created = 0
+        updated = 0
+        skipped = 0
+
+        with transaction.atomic():
+            for row in rows[1:]:
+                name_value = row[col_index["name"]] if col_index["name"] < len(row) else None
+                name = str(name_value).strip() if name_value is not None else ""
+                if not name:
+                    skipped += 1
+                    continue
+
+                purchase_raw = row[col_index["purchase_price"]] if col_index["purchase_price"] < len(row) else 0
+                wholesale_raw = row[col_index["wholesale_price"]] if col_index["wholesale_price"] < len(row) else 0
+                retail_raw = row[col_index["retail_price"]] if col_index["retail_price"] < len(row) else 0
+
+                is_active = True
+                if "is_active" in col_index and col_index["is_active"] < len(row):
+                    active_raw = row[col_index["is_active"]]
+                    active_text = str(active_raw).strip().lower() if active_raw is not None else ""
+                    is_active = active_text not in {"0", "false", "no", "inactive"}
+
+                product = Product.objects.filter(name__iexact=name).first()
+                if product:
+                    product.name = name
+                    product.purchase_price = _to_int(purchase_raw, product.purchase_price)
+                    product.wholesale_price = _to_int(wholesale_raw, product.wholesale_price)
+                    product.retail_price = _to_int(retail_raw, product.retail_price)
+                    product.is_active = is_active
+                    product.save()
+                    updated += 1
+                else:
+                    Product.objects.create(
+                        name=name,
+                        purchase_price=_to_int(purchase_raw),
+                        wholesale_price=_to_int(wholesale_raw),
+                        retail_price=_to_int(retail_raw),
+                        is_active=is_active,
+                    )
+                    created += 1
+
+        messages.success(
+            request,
+            f"Import complete. Created: {created}, Updated: {updated}, Skipped: {skipped}",
+        )
+        return redirect("store:products_list")
+
+    return render(request, "store/product_import.html")
 
 
 def product_new(request: HttpRequest) -> HttpResponse:

@@ -2,9 +2,12 @@
 
 {% block content %}
 <section class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap: 1rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap: 1rem; flex-wrap:wrap;">
         <h2 style="margin:0;">Products</h2>
-        <a class="btn" href="{% url 'store:product_new' %}">Add Product</a>
+        <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+            <a class="btn secondary" href="{% url 'store:products_import' %}">Import Excel</a>
+            <a class="btn" href="{% url 'store:product_new' %}">Add Product</a>
+        </div>
     </div>
 
     {% if products %}
