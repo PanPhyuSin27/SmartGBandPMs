@@ -1,0 +1,179 @@
+{% extends 'store/base.html' %}
+
+{% block content %}
+<section class="card">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap: wrap;">
+        <div>
+            <h2 style="margin:0;">Edit Receipt #{{ sale.id }}</h2>
+            <p style="margin:0.5rem 0; color:#5b6a5f;">Update items, quantities, or remove rows, then save.</p>
+        </div>
+        <div>
+            <a class="btn secondary" href="{% url 'store:receipt' sale.id %}">Back to Receipt</a>
+            <a class="btn" href="{% url 'store:receipts_list' %}">Saved Receipts</a>
+        </div>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="grid mt">
+            <div>
+                <label for="customer_name">Customer Name (optional)</label>
+                <input id="customer_name" name="customer_name" value="{{ sale.customer_name|default:'' }}">
+            </div>
+            <div>
+                <label for="notes">Notes (optional)</label>
+                <input id="notes" name="notes" value="{{ sale.notes|default:'' }}">
+            </div>
+        </div>
+
+        <div class="mt">
+            <label for="product-search">Search Product</label>
+            <input id="product-search" type="text" placeholder="Type product name to add to this receipt">
+        </div>
+
+        <div id="search-results" class="mt" style="border:1px solid #d6dfd7; border-radius:10px; max-height:220px; overflow:auto; padding:0.4rem;"></div>
+
+        <h3 class="mt" style="margin-bottom:0.5rem;">Receipt Items</h3>
+        <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>Product</th>
+                <th>Purchase</th>
+                <th>Wholesale</th>
+                <th>Retail</th>
+                <th>Price Type</th>
+                <th>Quantity</th>
+                <th>Remove</th>
+            </tr>
+            </thead>
+            <tbody id="selected-items"></tbody>
+        </table>
+        </div>
+
+        {{ products_data|json_script:"products-json" }}
+        {{ existing_items|json_script:"existing-items-json" }}
+
+        <script>
+            (function() {
+                const products = JSON.parse(document.getElementById("products-json").textContent);
+                const existingItems = JSON.parse(document.getElementById("existing-items-json").textContent);
+                const searchInput = document.getElementById("product-search");
+                const searchResults = document.getElementById("search-results");
+                const selectedItems = document.getElementById("selected-items");
+                const selected = new Set();
+
+                function createResultItem(product) {
+                    const row = document.createElement("div");
+                    row.style.display = "flex";
+                    row.style.justifyContent = "space-between";
+                    row.style.alignItems = "center";
+                    row.style.gap = "0.8rem";
+                    row.style.padding = "0.45rem";
+                    row.style.borderBottom = "1px solid #eef2ee";
+
+                    const info = document.createElement("span");
+                    info.textContent = `${product.name} (R:${product.retail_price})`;
+
+                    const addBtn = document.createElement("button");
+                    addBtn.type = "button";
+                    addBtn.className = "btn secondary";
+                    addBtn.textContent = selected.has(product.id) ? "Added" : "Add";
+                    addBtn.disabled = selected.has(product.id);
+                    addBtn.addEventListener("click", function() {
+                        addProductToSelected(product);
+                        renderResults(searchInput.value);
+                    });
+
+                    row.appendChild(info);
+                    row.appendChild(addBtn);
+                    return row;
+                }
+
+                function renderResults(term) {
+                    const value = term.trim().toLowerCase();
+                    searchResults.innerHTML = "";
+
+                    const matches = products.filter(function(p) {
+                        return p.name.toLowerCase().includes(value);
+                    });
+
+                    if (!matches.length) {
+                        const empty = document.createElement("div");
+                        empty.style.padding = "0.45rem";
+                        empty.textContent = "No matching products.";
+                        searchResults.appendChild(empty);
+                        return;
+                    }
+
+                    matches.forEach(function(product) {
+                        searchResults.appendChild(createResultItem(product));
+                    });
+                }
+
+                function addProductToSelected(product, quantity = 1, priceType = "retail", saleItemId = "") {
+                    if (selected.has(product.id)) {
+                        return;
+                    }
+                    selected.add(product.id);
+
+                    const tr = document.createElement("tr");
+                    tr.id = `selected-row-${product.id}`;
+                    tr.innerHTML = `
+                        <td data-label="Product">
+                            ${product.name}
+                            <input type="hidden" name="product_ids" value="${product.id}">
+                            <input type="hidden" name="sale_item_id_${product.id}" value="${saleItemId}">
+                        </td>
+                        <td data-label="Purchase">${product.purchase_price}</td>
+                        <td data-label="Wholesale">${product.wholesale_price}</td>
+                        <td data-label="Retail">${product.retail_price}</td>
+                        <td data-label="Price Type">
+                            <select name="price_type_${product.id}">
+                                <option value="retail" ${priceType === "retail" ? "selected" : ""}>Retail</option>
+                                <option value="wholesale" ${priceType === "wholesale" ? "selected" : ""}>Wholesale</option>
+                                <option value="purchase" ${priceType === "purchase" ? "selected" : ""}>Purchase</option>
+                            </select>
+                        </td>
+                        <td data-label="Quantity">
+                            <input type="number" step="1" min="1" value="${quantity}" name="qty_${product.id}">
+                        </td>
+                        <td data-label="Remove">
+                            <button type="button" class="btn secondary" data-remove="${product.id}">X</button>
+                        </td>
+                    `;
+                    selectedItems.appendChild(tr);
+
+                    tr.querySelector("button[data-remove]").addEventListener("click", function() {
+                        selected.delete(product.id);
+                        tr.remove();
+                        renderResults(searchInput.value);
+                    });
+                }
+
+                existingItems.forEach(function(item) {
+                    addProductToSelected({
+                        id: item.product_id,
+                        name: item.name,
+                        purchase_price: item.purchase_price,
+                        wholesale_price: item.wholesale_price,
+                        retail_price: item.retail_price,
+                    }, item.quantity, item.price_type, item.id);
+                });
+
+                searchInput.addEventListener("input", function() {
+                    renderResults(searchInput.value);
+                });
+
+                renderResults("");
+            })();
+        </script>
+
+        <div class="mt" style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+            <button type="submit" class="btn">Save Changes</button>
+            <a class="btn secondary" href="{% url 'store:receipt' sale.id %}">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

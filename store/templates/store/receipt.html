@@ -13,6 +13,7 @@
         </div>
         <div>
             <a class="btn secondary" href="{% url 'store:receipts_list' %}">Saved Receipts</a>
+            <a class="btn secondary" href="{% url 'store:receipt_edit' sale.id %}">Edit Receipt</a>
             <a class="btn" href="{% url 'store:new_sale' %}">New Sale</a>
         </div>
     </div>
