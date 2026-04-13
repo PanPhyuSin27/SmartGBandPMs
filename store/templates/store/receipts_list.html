@@ -8,6 +8,7 @@
     </div>
 
     {% if sales %}
+    <div class="table-wrap">
     <table>
         <thead>
         <tr>
@@ -21,15 +22,16 @@
         <tbody>
         {% for sale in sales %}
         <tr>
-            <td>{{ sale.id }}</td>
-            <td>{{ sale.created_at|date:'Y-m-d H:i' }}</td>
-            <td>{{ sale.customer_name|default:'Walk-in customer' }}</td>
-            <td>{{ sale.grand_total }}</td>
-            <td><a class="btn secondary" href="{% url 'store:receipt' sale.id %}">View</a></td>
+            <td data-label="Receipt #">{{ sale.id }}</td>
+            <td data-label="Date">{{ sale.created_at|date:'Y-m-d H:i' }}</td>
+            <td data-label="Customer">{{ sale.customer_name|default:'Walk-in customer' }}</td>
+            <td data-label="Total">{{ sale.grand_total }}</td>
+            <td data-label="Open"><a class="btn secondary" href="{% url 'store:receipt' sale.id %}">View</a></td>
         </tr>
         {% endfor %}
         </tbody>
     </table>
+    </div>
     {% else %}
     <p>No saved receipts yet.</p>
     {% endif %}

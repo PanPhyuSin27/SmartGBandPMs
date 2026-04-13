@@ -8,6 +8,7 @@
     </div>
 
     {% if products %}
+    <div class="table-wrap">
     <table>
         <thead>
         <tr>
@@ -22,16 +23,17 @@
         <tbody>
         {% for p in products %}
         <tr>
-            <td>{{ p.name }}</td>
-            <td>{{ p.purchase_price }}</td>
-            <td>{{ p.wholesale_price }}</td>
-            <td>{{ p.retail_price }}</td>
-            <td>{% if p.is_active %}Active{% else %}Inactive{% endif %}</td>
-            <td><a class="btn secondary" href="{% url 'store:product_edit' p.id %}">Edit</a></td>
+            <td data-label="Name">{{ p.name }}</td>
+            <td data-label="Purchase">{{ p.purchase_price }}</td>
+            <td data-label="Wholesale">{{ p.wholesale_price }}</td>
+            <td data-label="Retail">{{ p.retail_price }}</td>
+            <td data-label="Status">{% if p.is_active %}Active{% else %}Inactive{% endif %}</td>
+            <td data-label="Action"><a class="btn secondary" href="{% url 'store:product_edit' p.id %}">Edit</a></td>
         </tr>
         {% endfor %}
         </tbody>
     </table>
+    </div>
     {% else %}
     <p>No products added yet.</p>
     {% endif %}
