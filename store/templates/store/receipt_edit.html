@@ -27,6 +27,11 @@
             </div>
         </div>
 
+        <div class="mt" style="display:flex; align-items:center; gap:0.5rem;">
+            <input id="is_paid" type="checkbox" name="is_paid" style="width:auto;" {% if sale.is_paid %}checked{% endif %}>
+            <label for="is_paid">Mark as Paid</label>
+        </div>
+
         <div class="mt">
             <label for="product-search">Search Product</label>
             <input id="product-search" type="text" placeholder="Type product name to add to this receipt">

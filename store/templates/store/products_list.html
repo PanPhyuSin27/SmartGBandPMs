@@ -6,6 +6,7 @@
         <h2 style="margin:0;">Products</h2>
         <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
             <a class="btn secondary" href="{% url 'store:products_import' %}">Import Excel</a>
+            <a class="btn secondary" href="{% url 'store:products_export' %}">Export Excel</a>
             <a class="btn" href="{% url 'store:product_new' %}">Add Product</a>
         </div>
     </div>

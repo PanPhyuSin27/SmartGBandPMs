@@ -1,0 +1,62 @@
+{% extends 'store/base.html' %}
+
+{% block content %}
+<section class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+        <h2 style="margin:0;">Sales Report</h2>
+        <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+            <form method="get" style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+                <label for="period" style="font-weight:600;">Item Qty Period</label>
+                <select id="period" name="period" style="width:auto; min-width:140px;">
+                    <option value="week" {% if period == 'week' %}selected{% endif %}>Week</option>
+                    <option value="month" {% if period == 'month' %}selected{% endif %}>Month</option>
+                    <option value="year" {% if period == 'year' %}selected{% endif %}>Year</option>
+                </select>
+                <button type="submit" class="btn">Apply</button>
+            </form>
+            <a class="btn secondary" href="{% url 'store:sales_report_export' %}?period={{ period }}">Export Excel</a>
+        </div>
+    </div>
+
+    <div class="grid mt">
+        <div class="card" style="padding:0.85rem; box-shadow:none;">
+            <div style="color:#5b6a5f; font-size:0.9rem;">This Week Total Sale</div>
+            <div class="total">{{ week_total }}</div>
+        </div>
+        <div class="card" style="padding:0.85rem; box-shadow:none;">
+            <div style="color:#5b6a5f; font-size:0.9rem;">This Month Total Sale</div>
+            <div class="total">{{ month_total }}</div>
+        </div>
+        <div class="card" style="padding:0.85rem; box-shadow:none;">
+            <div style="color:#5b6a5f; font-size:0.9rem;">This Year Total Sale</div>
+            <div class="total">{{ year_total }}</div>
+        </div>
+    </div>
+
+    <h3 class="mt" style="margin-bottom:0.5rem;">Item Quantity and Amount ({{ period|title }})</h3>
+    <div class="table-wrap">
+    <table>
+        <thead>
+        <tr>
+            <th>Item</th>
+            <th>Total Quantity</th>
+            <th>Total Amount</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for row in item_totals %}
+        <tr>
+            <td data-label="Item">{{ row.product__name }}</td>
+            <td data-label="Total Quantity">{{ row.total_quantity }}</td>
+            <td data-label="Total Amount">{{ row.total_amount }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td data-label="Item" colspan="3">No sales data for this period.</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+{% endblock %}

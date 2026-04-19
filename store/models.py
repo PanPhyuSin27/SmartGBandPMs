@@ -21,6 +21,8 @@ class Sale(models.Model):
     customer_name = models.CharField(max_length=120, blank=True, null=True)
     grand_total = models.IntegerField(default=0)
     notes = models.CharField(max_length=255, blank=True, null=True)
+    is_paid = models.BooleanField(default=True)
+    paid_at = models.DateTimeField(blank=True, null=True)
 
     class Meta:
         ordering = ["-created_at"]

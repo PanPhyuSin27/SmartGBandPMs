@@ -7,6 +7,7 @@
             <h2 style="margin:0;">Receipt #{{ sale.id }}</h2>
             <p style="margin:0.5rem 0; color:#5b6a5f;">Date: {{ sale.created_at|date:'Y-m-d H:i' }}</p>
             <p style="margin:0.4rem 0;">Customer: {{ sale.customer_name|default:'Walk-in customer' }}</p>
+            <p style="margin:0.4rem 0;">Status: {{ sale.is_paid|yesno:"Paid,Unpaid" }}</p>
             {% if sale.notes %}
             <p style="margin:0.4rem 0;">Notes: {{ sale.notes }}</p>
             {% endif %}

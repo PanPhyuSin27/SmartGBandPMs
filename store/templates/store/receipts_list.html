@@ -16,6 +16,7 @@
             <th>Date</th>
             <th>Customer</th>
             <th>Total</th>
+            <th>Status</th>
             <th>Open</th>
         </tr>
         </thead>
@@ -26,6 +27,7 @@
             <td data-label="Date">{{ sale.created_at|date:'Y-m-d H:i' }}</td>
             <td data-label="Customer">{{ sale.customer_name|default:'Walk-in customer' }}</td>
             <td data-label="Total">{{ sale.grand_total }}</td>
+            <td data-label="Status">{{ sale.is_paid|yesno:"Paid,Unpaid" }}</td>
             <td data-label="Open"><a class="btn secondary" href="{% url 'store:receipt' sale.id %}">View</a></td>
         </tr>
         {% endfor %}
