@@ -114,7 +114,7 @@
                     tr.id = `selected-row-${product.id}`;
                     tr.innerHTML = `
                         <td data-label="Product">
-                            ${product.name}
+                            <span data-product-name></span>
                             <input type="hidden" name="product_ids" value="${product.id}">
                         </td>
                         <td data-label="Purchase">${product.purchase_price}</td>
@@ -134,6 +134,7 @@
                             <button type="button" class="btn secondary" data-remove="${product.id}">X</button>
                         </td>
                     `;
+                    tr.querySelector("[data-product-name]").textContent = product.name;
                     selectedItems.appendChild(tr);
 
                     tr.querySelector("button[data-remove]").addEventListener("click", function() {

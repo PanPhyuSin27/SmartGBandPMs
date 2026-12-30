@@ -2,6 +2,7 @@ from decimal import Decimal, InvalidOperation
 from datetime import timedelta
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
 from django.db import transaction
 from django.http import HttpRequest, HttpResponse
@@ -127,11 +128,13 @@ def _apply_sale_items(sale: Sale, item_specs: list[dict[str, str]], existing_ite
     return grand_total
 
 
+@login_required
 def products_list(request: HttpRequest) -> HttpResponse:
     products = Product.objects.all()
     return render(request, "store/products_list.html", {"products": products})
 
 
+@login_required
 def products_export(request: HttpRequest) -> HttpResponse:
     workbook = Workbook()
     sheet = workbook.active
@@ -159,6 +162,7 @@ def products_export(request: HttpRequest) -> HttpResponse:
     return response
 
 
+@login_required
 def products_import(request: HttpRequest) -> HttpResponse:
     if request.method == "POST":
         upload = request.FILES.get("excel_file")
@@ -244,6 +248,7 @@ def products_import(request: HttpRequest) -> HttpResponse:
     return render(request, "store/product_import.html")
 
 
+@login_required
 def product_new(request: HttpRequest) -> HttpResponse:
     if request.method == "POST":
         name = request.POST.get("name", "").strip()
@@ -265,6 +270,7 @@ def product_new(request: HttpRequest) -> HttpResponse:
     return render(request, "store/product_form.html", {"product": None})
 
 
+@login_required
 def product_edit(request: HttpRequest, product_id: int) -> HttpResponse:
     product = get_object_or_404(Product, pk=product_id)
 
@@ -288,6 +294,7 @@ def product_edit(request: HttpRequest, product_id: int) -> HttpResponse:
     return render(request, "store/product_form.html", {"product": product})
 
 
+@login_required
 def new_sale(request: HttpRequest) -> HttpResponse:
     products_data = _products_data()
 
@@ -330,6 +337,7 @@ def new_sale(request: HttpRequest) -> HttpResponse:
     return render(request, "store/new_sale.html", {"products_data": products_data})
 
 
+@login_required
 def receipt_edit(request: HttpRequest, sale_id: int) -> HttpResponse:
     sale = get_object_or_404(Sale.objects.prefetch_related("items__product"), pk=sale_id)
 
@@ -366,16 +374,19 @@ def receipt_edit(request: HttpRequest, sale_id: int) -> HttpResponse:
     return render(request, "store/receipt_edit.html", _sale_form_context(sale))
 
 
+@login_required
 def receipts_list(request: HttpRequest) -> HttpResponse:
     sales = Sale.objects.all().order_by("-created_at")
     return render(request, "store/receipts_list.html", {"sales": sales})
 
 
+@login_required
 def unpaid_receipts(request: HttpRequest) -> HttpResponse:
     sales = Sale.objects.filter(is_paid=False).order_by("-created_at")
     return render(request, "store/unpaid_receipts.html", {"sales": sales})
 
 
+@login_required
 def mark_receipt_paid(request: HttpRequest, sale_id: int) -> HttpResponse:
     sale = get_object_or_404(Sale, pk=sale_id)
     if request.method == "POST":
@@ -386,6 +397,7 @@ def mark_receipt_paid(request: HttpRequest, sale_id: int) -> HttpResponse:
     return redirect("store:unpaid_receipts")
 
 
+@login_required
 def receipt(request: HttpRequest, sale_id: int) -> HttpResponse:
     sale = get_object_or_404(Sale.objects.prefetch_related("items__product"), pk=sale_id)
     return render(request, "store/receipt.html", {"sale": sale})
@@ -429,6 +441,7 @@ def _report_period_data(period: str):
     }
 
 
+@login_required
 def sales_report(request: HttpRequest) -> HttpResponse:
     period = request.GET.get("period", "month")
     report_data = _report_period_data(period)
@@ -440,6 +453,7 @@ def sales_report(request: HttpRequest) -> HttpResponse:
     )
 
 
+@login_required
 def sales_report_export(request: HttpRequest) -> HttpResponse:
     period = request.GET.get("period", "month")
     report_data = _report_period_data(period)

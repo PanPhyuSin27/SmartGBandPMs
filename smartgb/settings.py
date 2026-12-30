@@ -1,11 +1,17 @@
 from pathlib import Path
 import os
+from django.core.exceptions import ImproperlyConfigured
 import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-secret-key-change-me")
-DEBUG = os.environ.get("DEBUG", "0") == "1"
+DEBUG = os.environ.get("DEBUG", "1") == "1"
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = "dev-only-insecure-key-set-DJANGO_SECRET_KEY-for-production"
+    else:
+        raise ImproperlyConfigured("Set DJANGO_SECRET_KEY before running with DEBUG=0.")
 
 allowed_hosts_env = os.environ.get("ALLOWED_HOSTS", "")
 if allowed_hosts_env.strip():
@@ -20,6 +26,11 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.sites",
+    "allauth",
+    "allauth.account",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.google",
     "store",
 ]
 
@@ -32,6 +43,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
 ]
 
 ROOT_URLCONF = "smartgb.urls"
@@ -66,6 +78,37 @@ if database_url:
     DATABASES["default"] = dj_database_url.parse(database_url, conn_max_age=600, ssl_require=True)
 
 AUTH_PASSWORD_VALIDATORS = []
+
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",
+    "allauth.account.auth_backends.AuthenticationBackend",
+]
+
+SITE_ID = 1
+LOGIN_URL = "account_login"
+LOGIN_REDIRECT_URL = "store:home"
+LOGOUT_REDIRECT_URL = "account_login"
+SESSION_COOKIE_AGE = 60 * 60 * 24
+SESSION_SAVE_EVERY_REQUEST = True
+
+SOCIALACCOUNT_AUTO_SIGNUP = True
+SOCIALACCOUNT_ONLY = True
+SOCIALACCOUNT_EMAIL_VERIFICATION = "none"
+ACCOUNT_EMAIL_VERIFICATION = "none"
+SOCIALACCOUNT_PROVIDERS = {
+    "google": {
+        "SCOPE": ["profile", "email"],
+        "OAUTH_PKCE_ENABLED": True,
+    }
+}
+google_client_id = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").strip()
+google_client_secret = os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET", "").strip()
+if google_client_id and google_client_secret:
+    SOCIALACCOUNT_PROVIDERS["google"]["APP"] = {
+        "client_id": google_client_id,
+        "secret": google_client_secret,
+        "key": "",
+    }
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"

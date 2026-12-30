@@ -1,0 +1,13 @@
+{% extends 'store/base.html' %}
+{% load socialaccount %}
+
+{% block content %}
+<section class="card" style="max-width:480px; margin:0 auto;">
+    <h2 style="margin-top:0;">Sign in with Google</h2>
+    <p>Use your Google account to sign in. Your app account is created automatically the first time.</p>
+    <form method="post" action="{% provider_login_url 'google' process='login' %}">
+        {% csrf_token %}
+        <button class="btn mt" type="submit">Continue with Google</button>
+    </form>
+</section>
+{% endblock %}
