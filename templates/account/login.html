@@ -1,0 +1,23 @@
+{% extends 'store/base.html' %}
+{% load socialaccount %}
+
+{% block content %}
+<section class="login-layout">
+    <div class="login-card">
+        <div class="login-mark" aria-hidden="true">S</div>
+        <p class="login-eyebrow">SMART GROCERY BILLING</p>
+        <h2>Welcome back</h2>
+        <p class="login-copy">Sign in to manage sales, receipts, products, and reports.</p>
+
+        <form method="post" action="{% provider_login_url 'google' process='login' %}">
+            {% csrf_token %}
+            <button class="google-signin" type="submit">
+                <span class="google-g" aria-hidden="true">G</span>
+                <span>Continue with Google</span>
+            </button>
+        </form>
+
+        <p class="login-footnote">Your Google account is used only to sign you in.</p>
+    </div>
+</section>
+{% endblock %}
